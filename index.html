@@ -99,14 +99,16 @@ function save(){try{localStorage.setItem('tsx',JSON.stringify(D))}catch(e){}}
 const $=s=>document.querySelector(s),P=n=>D.poems.find(p=>p.n==n),NUMS=['零','一','二','三','四','五','六','七','八','九'];
 function cn(n){if(n<10)return NUMS[n];if(n<20)return'十'+(n%10?NUMS[n%10]:'');const t=Math.floor(n/10),o=n%10;return NUMS[t]+'十'+(o?NUMS[o]:'')}
 // ===== 解析輸入 =====
-function parse(s){const out=[],bad=[];s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).split(/[\s,，、。.．;；]+/).filter(Boolean).forEach(tok=>{
- const m=tok.match(/^(\d+)[-~～–—](\d+)$/);if(m){let a=+m[1],b=+m[2];const st=a<=b?1:-1;for(let i=a;i!=b+st;i+=st)(P(i)?out:bad).push(i)}
+function parse(s){const out=[],bad=[];s=s.replace(/[\uff10-\uff19]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[\u2010-\u2015\u2212\uff0d\ufe63~\uff5e\u301c\u5230\u81f3]/g,'-');
+ s.split(/[\s,\uff0c\u3001\u3002.\uff0e;\uff1b]+/).filter(Boolean).forEach(tok=>{
+ const m=tok.match(/^(\d+)-(\d+)$/);if(m){let a=+m[1],b=+m[2];const st=a<=b?1:-1;let c=0;for(let i=a;i!=b+st&&c<500;i+=st,c++)(P(i)?out:bad).push(i)}
  else if(/^\d+$/.test(tok)){(P(+tok)?out:bad).push(+tok)}else bad.push(tok)});return{out,bad}}
 // ===== 播放器 =====
 const synth=window.speechSynthesis;let Q=[],qi=0,rep=1,G=0,playing=false,paused=false,curLine=-1,sleepEnd=0,sleepT=null,voices=[];
 function loadVoices(){voices=synth?synth.getVoices():[];}if(synth){loadVoices();synth.onvoiceschanged=()=>{loadVoices();if(D.tab==4)render()}}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 function say(txt,gen){return new Promise(res=>{if(!synth||!txt)return res();const u=new SpeechSynthesisUtterance(txt);const v=voices.find(v=>v.voiceURI==D.set.voice)||voices.find(v=>/zh[-_]TW/i.test(v.lang))||voices.find(v=>/^zh/i.test(v.lang));if(v)u.voice=v;u.lang=(v&&v.lang)||'zh-TW';u.rate=D.set.rate;u.onend=u.onerror=()=>res();synth.speak(u)})}
+function errLoop(e){try{toast('播放發生錯誤：'+(e&&e.message?e.message:e))}catch(x){}try{stop()}catch(x){}}
 function silentURL(){const n=8000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
 let HAS=null;try{fetch('audio/001_t.mp3',{method:'HEAD'}).then(r=>{HAS=r.ok}).catch(()=>{HAS=false})}catch(e){HAS=false}
 const A=new Audio(),K=new Audio();let curRes=null;try{K.src=silentURL();K.loop=true}catch(e){}
@@ -127,11 +129,11 @@ async function loop(gen){while(gen==G&&playing){const p=P(Q[qi]);if(!p)break;D.l
  if(rep<D.set.rep){rep++;continue}rep=1;const m=D.set.mode;
  if(m==1){continue}else if(m==3&&Q.length>1){let n;do{n=Math.floor(Math.random()*Q.length)}while(n==qi);qi=n}
  else if(qi<Q.length-1)qi++;else if(m==2||(m==3)){qi=0}else{stop();return}}}
-function start(list,label){if(!list.length)return toast('沒有可以播放的唐詩');cancelAll();try{if(synth){const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}}catch(e){}G++;Q=list.slice();qi=0;rep=1;playing=true;paused=false;D.lastInput=label||list.join('.');save();loop(G);D.tab=0;render();wake()}
+function start(list,label){if(!list.length)return toast('沒有可以播放的唐詩');cancelAll();try{if(synth){const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}}catch(e){}G++;Q=list.slice();qi=0;rep=1;playing=true;paused=false;D.lastInput=label||list.join('.');save();loop(G).catch(errLoop);D.tab=0;render();wake()}
 function stop(){G++;playing=false;paused=false;curLine=-1;cancelAll();clearSleep(true);draw()}
-function pause(){if(!playing)return;if(!paused){G++;paused=true;cancelAll()}else{paused=false;G++;loop(G)}draw()}
-function jump(d){if(!Q.length)return;G++;cancelAll();rep=1;qi=(qi+d+Q.length)%Q.length;playing=true;paused=false;loop(G)}
-function restart(){if(!Q.length)return;G++;cancelAll();rep=1;playing=true;paused=false;loop(G)}
+function pause(){if(!playing)return;if(!paused){G++;paused=true;cancelAll()}else{paused=false;G++;loop(G).catch(errLoop)}draw()}
+function jump(d){if(!Q.length)return;G++;cancelAll();rep=1;qi=(qi+d+Q.length)%Q.length;playing=true;paused=false;loop(G).catch(errLoop)}
+function restart(){if(!Q.length)return;G++;cancelAll();rep=1;playing=true;paused=false;loop(G).catch(errLoop)}
 function setSleep(m){clearSleep();D.set.sleep=m;save();if(m>0&&playing){sleepEnd=Date.now()+m*60000;sleepT=setTimeout(()=>{stop();toast('睡眠定時已到，晚安 🌙')},m*60000)}if(D.tab==0)render()}
 function clearSleep(keep){clearTimeout(sleepT);sleepT=null;sleepEnd=0}
 function mediaMeta(p){try{if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:p.t,artist:p.d+' '+p.a,album:'唐詩小耳朵',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});const h=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch(e){}};h('play',pause);h('pause',pause);h('nexttrack',()=>jump(1));h('previoustrack',()=>jump(-1));h('stop',stop)}}catch(e){}}
