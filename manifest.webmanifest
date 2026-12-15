@@ -1,0 +1,15 @@
+{
+  "name": "唐詩小耳朵",
+  "short_name": "唐詩小耳朵",
+  "description": "每天聽一點，唐詩自然記心間。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fbf6ea",
+  "theme_color": "#fbf6ea",
+  "lang": "zh-TW",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}
+  ]
+}
