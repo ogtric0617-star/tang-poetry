@@ -107,14 +107,15 @@ function parse(s){const out=[],bad=[];s=s.replace(/[\uff10-\uff19]/g,c=>String.f
 const synth=window.speechSynthesis;let Q=[],qi=0,rep=1,G=0,playing=false,paused=false,curLine=-1,sleepEnd=0,sleepT=null,voices=[];
 function loadVoices(){voices=synth?synth.getVoices():[];}if(synth){loadVoices();synth.onvoiceschanged=()=>{loadVoices();if(D.tab==4)render()}}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-function say(txt,gen){return new Promise(res=>{if(!synth||!txt)return res();const u=new SpeechSynthesisUtterance(txt);const v=voices.find(v=>v.voiceURI==D.set.voice)||voices.find(v=>/zh[-_]TW/i.test(v.lang))||voices.find(v=>/^zh/i.test(v.lang));if(v)u.voice=v;u.lang=(v&&v.lang)||'zh-TW';u.rate=D.set.rate;u.onend=u.onerror=()=>res();synth.speak(u)})}
+let activeSpeech=null;
+function say(txt,gen){return new Promise((res,rej)=>{if(gen!=G||!txt)return res();if(!synth)return rej(new Error('此瀏覽器不支援語音朗讀'));loadVoices();const u=new SpeechSynthesisUtterance(txt);const v=voices.find(v=>v.voiceURI==D.set.voice&&/^zh/i.test(v.lang))||voices.find(v=>/zh[-_]TW/i.test(v.lang))||voices.find(v=>/^zh/i.test(v.lang));if(v)u.voice=v;u.lang=(v&&v.lang)||'zh-TW';u.rate=Number(D.set.rate)||0.8;u.volume=1;activeSpeech=u;u.onend=()=>{if(activeSpeech===u)activeSpeech=null;res()};u.onerror=e=>{if(activeSpeech===u)activeSpeech=null;if(gen!=G)return res();rej(new Error('語音朗讀失敗：'+e.error+'，請確認裝置已安裝中文語音'))};try{synth.resume();synth.speak(u)}catch(e){rej(e)}})}
 function errLoop(e){try{toast('播放發生錯誤：'+(e&&e.message?e.message:e))}catch(x){}try{stop()}catch(x){}}
 function silentURL(){const n=8000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-let HAS=null;try{fetch('audio/001_t.mp3',{method:'HEAD'}).then(r=>{HAS=r.ok}).catch(()=>{HAS=false})}catch(e){HAS=false}
+let HAS=false;try{fetch('audio/001_t.mp3',{method:'HEAD'}).then(r=>{HAS=r.ok}).catch(()=>{HAS=false})}catch(e){HAS=false}
 const A=new Audio(),K=new Audio();let curRes=null;try{K.src=silentURL();K.loop=true}catch(e){}
 function cancelAll(){try{A.pause()}catch(e){}const r=curRes;curRes=null;r&&r();if(synth)synth.cancel()}
-function seg(url,text,gen){return new Promise(res=>{if(gen!=G)return res();let done=false,fbd=false;const fin=()=>{if(done)return;done=true;curRes=null;A.onended=A.onerror=null;res()};curRes=fin;A.onended=fin;
- const fb=()=>{if(done||fbd)return;fbd=true;A.onended=A.onerror=null;say(text,gen).then(fin)};
+function seg(url,text,gen){return new Promise((res,rej)=>{if(gen!=G)return res();let done=false,fbd=false;const fin=()=>{if(done)return;done=true;curRes=null;A.onended=A.onerror=null;res()};curRes=fin;A.onended=fin;
+ const fb=()=>{if(done||fbd)return;fbd=true;A.onended=A.onerror=null;say(text,gen).then(fin,e=>{rej(e);fin()})};
  if(HAS===false)return fb();
  A.onerror=fb;A.defaultPlaybackRate=A.playbackRate=D.set.rate/0.8;A.src=url;const pr=A.play();if(pr&&pr.catch)pr.catch(fb)})}
 async function readPoem(p,gen){const S=D.set,id=String(p.n).padStart(3,'0'),f=k=>'audio/'+id+'_'+k+'.mp3';curLine=-1;draw();
@@ -129,7 +130,7 @@ async function loop(gen){while(gen==G&&playing){const p=P(Q[qi]);if(!p)break;D.l
  if(rep<D.set.rep){rep++;continue}rep=1;const m=D.set.mode;
  if(m==1){continue}else if(m==3&&Q.length>1){let n;do{n=Math.floor(Math.random()*Q.length)}while(n==qi);qi=n}
  else if(qi<Q.length-1)qi++;else if(m==2||(m==3)){qi=0}else{stop();return}}}
-function start(list,label){if(!list.length)return toast('沒有可以播放的唐詩');cancelAll();try{if(synth){const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}}catch(e){}G++;Q=list.slice();qi=0;rep=1;playing=true;paused=false;D.lastInput=label||list.join('.');save();loop(G).catch(errLoop);D.tab=0;render();wake()}
+function start(list,label){if(!list.length)return toast('沒有可以播放的唐詩');cancelAll();G++;Q=list.slice();qi=0;rep=1;playing=true;paused=false;D.lastInput=label||list.join('.');save();loop(G).catch(errLoop);D.tab=0;render();wake()}
 function stop(){G++;playing=false;paused=false;curLine=-1;cancelAll();clearSleep(true);draw()}
 function pause(){if(!playing)return;if(!paused){G++;paused=true;cancelAll()}else{paused=false;G++;loop(G).catch(errLoop)}draw()}
 function jump(d){if(!Q.length)return;G++;cancelAll();rep=1;qi=(qi+d+Q.length)%Q.length;playing=true;paused=false;loop(G).catch(errLoop)}
@@ -141,7 +142,7 @@ let wl=null;async function wake(){try{if(navigator.wakeLock&&!D.set.night)wl=awa
 const B=new Audio();B.loop=true;let BK='';
 function musicSync(){try{const on=playing&&!paused,bg=on&&D.set.bgm;
  if(bg){const u='./'+(D.set.bgv?'bgm_mid.mp3':'bgm_low.mp3');if(BK!==u){B.src=u;BK=u}const p=B.play();if(p&&p.catch)p.catch(()=>{})}else{B.pause()}
- if(on&&!bg){K.play().catch(()=>{})}else{K.pause()}
+ K.pause();
  if('mediaSession'in navigator)navigator.mediaSession.playbackState=on?'playing':'paused'}catch(e){}}
 // ===== 畫面 =====
 function toast(m){const t=document.createElement('div');t.textContent=m;t.style.cssText='position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#5f7a62;color:#fff;padding:10px 16px;border-radius:14px;z-index:9;max-width:90%;text-align:center';document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
