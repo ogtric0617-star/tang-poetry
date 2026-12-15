@@ -93,29 +93,26 @@ const ST=['尚未學習','練習中','已熟悉'];
 let D=load();
 function defs(){const poems=RAW.split('\n').map(l=>{const[n,t,d,a,x]=l.split('|');return{n:+n,t,d,a,x:x.split(','),fix:''}});
  const status={};poems.forEach(p=>status[p.n]=p.n<=28?1:0);
- return{poems,status,star:{},lists:{},set:{mode:0,rep:1,rate:.8,gap:3,follow:0,fsec:4,num:1,au:1,voice:'',sleep:0,night:0,newN:5,music:1,mvol:.2,bgm:1,bgv:0},last:'1',tab:0,sel:[]}}
+ return{poems,status,star:{},lists:{},set:{mode:0,rep:1,rate:.8,gap:3,follow:0,fsec:4,num:1,au:1,voice:'',sleep:0,night:0,newN:5,music:1,mvol:.2},last:'1',tab:0,sel:[]}}
 function load(){try{const s=localStorage.getItem('tsx');if(s){const o=JSON.parse(s);return Object.assign(defs(),o,{set:Object.assign(defs().set,o.set)})}}catch(e){}return defs()}
 function save(){try{localStorage.setItem('tsx',JSON.stringify(D))}catch(e){}}
 const $=s=>document.querySelector(s),P=n=>D.poems.find(p=>p.n==n),NUMS=['零','一','二','三','四','五','六','七','八','九'];
 function cn(n){if(n<10)return NUMS[n];if(n<20)return'十'+(n%10?NUMS[n%10]:'');const t=Math.floor(n/10),o=n%10;return NUMS[t]+'十'+(o?NUMS[o]:'')}
 // ===== 解析輸入 =====
-function parse(s){const out=[],bad=[];s=s.replace(/[\uff10-\uff19]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[\u2010-\u2015\u2212\uff0d\ufe63~\uff5e\u301c\u5230\u81f3]/g,'-');
- s.split(/[\s,\uff0c\u3001\u3002.\uff0e;\uff1b]+/).filter(Boolean).forEach(tok=>{
- const m=tok.match(/^(\d+)-(\d+)$/);if(m){let a=+m[1],b=+m[2];const st=a<=b?1:-1;let c=0;for(let i=a;i!=b+st&&c<500;i+=st,c++)(P(i)?out:bad).push(i)}
+function parse(s){const out=[],bad=[];s.replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).split(/[\s,，、。.．;；]+/).filter(Boolean).forEach(tok=>{
+ const m=tok.match(/^(\d+)[-~～–—](\d+)$/);if(m){let a=+m[1],b=+m[2];const st=a<=b?1:-1;for(let i=a;i!=b+st;i+=st)(P(i)?out:bad).push(i)}
  else if(/^\d+$/.test(tok)){(P(+tok)?out:bad).push(+tok)}else bad.push(tok)});return{out,bad}}
 // ===== 播放器 =====
 const synth=window.speechSynthesis;let Q=[],qi=0,rep=1,G=0,playing=false,paused=false,curLine=-1,sleepEnd=0,sleepT=null,voices=[];
 function loadVoices(){voices=synth?synth.getVoices():[];}if(synth){loadVoices();synth.onvoiceschanged=()=>{loadVoices();if(D.tab==4)render()}}
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-let activeSpeech=null;
-function say(txt,gen){return new Promise((res,rej)=>{if(gen!=G||!txt)return res();if(!synth)return rej(new Error('此瀏覽器不支援語音朗讀'));loadVoices();const u=new SpeechSynthesisUtterance(txt);const v=voices.find(v=>v.voiceURI==D.set.voice&&/^zh/i.test(v.lang))||voices.find(v=>/zh[-_]TW/i.test(v.lang))||voices.find(v=>/^zh/i.test(v.lang));if(v)u.voice=v;u.lang=(v&&v.lang)||'zh-TW';u.rate=Number(D.set.rate)||0.8;u.volume=1;activeSpeech=u;u.onend=()=>{if(activeSpeech===u)activeSpeech=null;res()};u.onerror=e=>{if(activeSpeech===u)activeSpeech=null;if(gen!=G)return res();rej(new Error('語音朗讀失敗：'+e.error+'，請確認裝置已安裝中文語音'))};try{synth.resume();synth.speak(u)}catch(e){rej(e)}})}
-function errLoop(e){try{toast('播放發生錯誤：'+(e&&e.message?e.message:e))}catch(x){}try{stop()}catch(x){}}
+function say(txt,gen){return new Promise(res=>{if(!synth||!txt)return res();const u=new SpeechSynthesisUtterance(txt);const v=voices.find(v=>v.voiceURI==D.set.voice)||voices.find(v=>/zh[-_]TW/i.test(v.lang))||voices.find(v=>/^zh/i.test(v.lang));if(v)u.voice=v;u.lang=(v&&v.lang)||'zh-TW';u.rate=D.set.rate;u.onend=u.onerror=()=>res();synth.speak(u)})}
 function silentURL(){const n=8000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
-let HAS=false;try{fetch('audio/001_t.mp3',{method:'HEAD'}).then(r=>{HAS=r.ok}).catch(()=>{HAS=false})}catch(e){HAS=false}
+let HAS=null;try{fetch('audio/001_t.mp3',{method:'HEAD'}).then(r=>{HAS=r.ok}).catch(()=>{HAS=false})}catch(e){HAS=false}
 const A=new Audio(),K=new Audio();let curRes=null;try{K.src=silentURL();K.loop=true}catch(e){}
 function cancelAll(){try{A.pause()}catch(e){}const r=curRes;curRes=null;r&&r();if(synth)synth.cancel()}
-function seg(url,text,gen){return new Promise((res,rej)=>{if(gen!=G)return res();let done=false,fbd=false;const fin=()=>{if(done)return;done=true;curRes=null;A.onended=A.onerror=null;res()};curRes=fin;A.onended=fin;
- const fb=()=>{if(done||fbd)return;fbd=true;A.onended=A.onerror=null;say(text,gen).then(fin,e=>{rej(e);fin()})};
+function seg(url,text,gen){return new Promise(res=>{if(gen!=G)return res();let done=false,fbd=false;const fin=()=>{if(done)return;done=true;curRes=null;A.onended=A.onerror=null;res()};curRes=fin;A.onended=fin;
+ const fb=()=>{if(done||fbd)return;fbd=true;A.onended=A.onerror=null;say(text,gen).then(fin)};
  if(HAS===false)return fb();
  A.onerror=fb;A.defaultPlaybackRate=A.playbackRate=D.set.rate/0.8;A.src=url;const pr=A.play();if(pr&&pr.catch)pr.catch(fb)})}
 async function readPoem(p,gen){const S=D.set,id=String(p.n).padStart(3,'0'),f=k=>'audio/'+id+'_'+k+'.mp3';curLine=-1;draw();
@@ -130,20 +127,16 @@ async function loop(gen){while(gen==G&&playing){const p=P(Q[qi]);if(!p)break;D.l
  if(rep<D.set.rep){rep++;continue}rep=1;const m=D.set.mode;
  if(m==1){continue}else if(m==3&&Q.length>1){let n;do{n=Math.floor(Math.random()*Q.length)}while(n==qi);qi=n}
  else if(qi<Q.length-1)qi++;else if(m==2||(m==3)){qi=0}else{stop();return}}}
-function start(list,label){if(!list.length)return toast('沒有可以播放的唐詩');cancelAll();G++;Q=list.slice();qi=0;rep=1;playing=true;paused=false;D.lastInput=label||list.join('.');save();loop(G).catch(errLoop);D.tab=0;render();wake()}
+function start(list,label){if(!list.length)return toast('沒有可以播放的唐詩');cancelAll();try{if(synth){const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}}catch(e){}G++;Q=list.slice();qi=0;rep=1;playing=true;paused=false;D.lastInput=label||list.join('.');save();loop(G);D.tab=0;render();wake()}
 function stop(){G++;playing=false;paused=false;curLine=-1;cancelAll();clearSleep(true);draw()}
-function pause(){if(!playing)return;if(!paused){G++;paused=true;cancelAll()}else{paused=false;G++;loop(G).catch(errLoop)}draw()}
-function jump(d){if(!Q.length)return;G++;cancelAll();rep=1;qi=(qi+d+Q.length)%Q.length;playing=true;paused=false;loop(G).catch(errLoop)}
-function restart(){if(!Q.length)return;G++;cancelAll();rep=1;playing=true;paused=false;loop(G).catch(errLoop)}
+function pause(){if(!playing)return;if(!paused){G++;paused=true;cancelAll()}else{paused=false;G++;loop(G)}draw()}
+function jump(d){if(!Q.length)return;G++;cancelAll();rep=1;qi=(qi+d+Q.length)%Q.length;playing=true;paused=false;loop(G)}
+function restart(){if(!Q.length)return;G++;cancelAll();rep=1;playing=true;paused=false;loop(G)}
 function setSleep(m){clearSleep();D.set.sleep=m;save();if(m>0&&playing){sleepEnd=Date.now()+m*60000;sleepT=setTimeout(()=>{stop();toast('睡眠定時已到，晚安 🌙')},m*60000)}if(D.tab==0)render()}
 function clearSleep(keep){clearTimeout(sleepT);sleepT=null;sleepEnd=0}
 function mediaMeta(p){try{if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:p.t,artist:p.d+' '+p.a,album:'唐詩小耳朵',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});const h=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch(e){}};h('play',pause);h('pause',pause);h('nexttrack',()=>jump(1));h('previoustrack',()=>jump(-1));h('stop',stop)}}catch(e){}}
 let wl=null;async function wake(){try{if(navigator.wakeLock&&!D.set.night)wl=await navigator.wakeLock.request('screen')}catch(e){}}
-const B=new Audio();B.loop=true;let BK='';
-function musicSync(){try{const on=playing&&!paused,bg=on&&D.set.bgm;
- if(bg){const u='./'+(D.set.bgv?'bgm_mid.mp3':'bgm_low.mp3');if(BK!==u){B.src=u;BK=u}const p=B.play();if(p&&p.catch)p.catch(()=>{})}else{B.pause()}
- K.pause();
- if('mediaSession'in navigator)navigator.mediaSession.playbackState=on?'playing':'paused'}catch(e){}}
+function musicSync(){try{if(playing&&!paused){K.play().catch(()=>{})}else{K.pause()}if('mediaSession'in navigator)navigator.mediaSession.playbackState=(playing&&!paused)?'playing':'paused'}catch(e){}}
 // ===== 畫面 =====
 function toast(m){const t=document.createElement('div');t.textContent=m;t.style.cssText='position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#5f7a62;color:#fff;padding:10px 16px;border-radius:14px;z-index:9;max-width:90%;text-align:center';document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
 const TABS=[['🏠','首頁播放'],['📖','唐詩目錄'],['⭐','加強複習'],['🎵','我的清單'],['⚙️','設定管理']];
@@ -166,7 +159,7 @@ function home(){const learned=D.poems.filter(p=>D.status[p.n]>0).map(p=>p.n);
  <div class="card"><div class="row"><div><div class="small">播放模式</div><select onchange="D.set.mode=+this.value;save()">${['依序一次','單首循環','清單循環','隨機播放'].map((m,i)=>`<option value="${i}" ${D.set.mode==i?'selected':''}>${m}</option>`)}</select></div>
  <div><div class="small">每首重複</div><select onchange="D.set.rep=+this.value;save();draw()">${[1,2,3,5,10].map(r=>`<option ${D.set.rep==r?'selected':''}>${r}</option>`)}</select></div></div>
  <div class="small" style="margin-top:8px">睡眠定時</div><div class="row" style="flex-wrap:wrap">${[5,10,15,20,30,60,0].map(m=>`<button class="${D.set.sleep==m?'g':''}" style="flex:0 0 22%;padding:8px 0" onclick="setSleep(${m})">${m||'不限'}</button>`).join('')}</div>
- <label class="item"><input type="checkbox" ${D.set.bgm?'checked':''} onchange="D.set.bgm=+this.checked;save();musicSync()"><label>🎵 背景音樂</label></label><div class="small" style="margin-top:8px">已學習 ${learned.length}／${D.poems.length} 首　尚未學習 ${D.poems.length-learned.length} 首　加強複習 ${Object.keys(D.star).filter(k=>D.star[k]).length} 首</div></div>`}
+ <div class="small" style="margin-top:8px">已學習 ${learned.length}／${D.poems.length} 首　尚未學習 ${D.poems.length-learned.length} 首　加強複習 ${Object.keys(D.star).filter(k=>D.star[k]).length} 首</div></div>`}
 function prev(){const r=parse($('#in').value);$('#pv').innerHTML=r.out.length?`將播放 ${r.out.length} 首：`+r.out.slice(0,12).map(n=>n+' '+P(n).t).join('、')+(r.out.length>12?'…':'')+(r.bad.length?`<br><span class="warn">找不到：${r.bad.join('、')}</span>`:''):(r.bad.length?`<span class="warn">找不到編號：${r.bad.join('、')}</span>`:'')}
 function goIn(){const v=$('#in').value;const r=parse(v);if(r.bad.length)toast('找不到：'+r.bad.join('、')+'（已略過）');D.last=v;start(r.out,v)}
 function quick(k){let l=[];const L=D.poems.filter(p=>D.status[p.n]>0).map(p=>p.n);
@@ -196,8 +189,6 @@ function manage(){const S=D.set;return `<div class="card"><b>朗讀設定</b>
  <div class="small">跟讀停頓秒數</div><select onchange="D.set.fsec=+this.value;save()">${[3,4,5,6,8].map(g=>`<option ${S.fsec==g?'selected':''}>${g}</option>`)}</select>
  <div class="small">「最新學習」首數</div><select onchange="D.set.newN=+this.value;save()">${[1,3,5,7,10].map(g=>`<option ${S.newN==g?'selected':''}>${g}</option>`)}</select>
  <label class="item"><input type="checkbox" ${S.night?'checked':''} onchange="D.set.night=+this.checked;save();render()"><label>夜間模式</label></label>
- <label class="item"><input type="checkbox" ${S.bgm?'checked':''} onchange="D.set.bgm=+this.checked;save();musicSync()"><label>🎵 背景音樂（鋼琴）</label></label>
- <div class="small">背景音樂音量</div><select onchange="D.set.bgv=+this.value;save();musicSync()"><option value="0" ${S.bgv?'':'selected'}>小聲</option><option value="1" ${S.bgv?'selected':''}>中等</option></select>
  <button onclick="start([1],'test');">🔊 試聽第1首</button></div>
  <div class="card"><b>學習進度</b><div class="small">把「已學到」第幾首設定好：</div><div class="row"><input id="pr" type="number" value="${D.poems.filter(p=>D.status[p.n]>0).length}"><button class="g" onclick="setProg()">套用</button></div></div>
  <div class="card"><b>新增／修改唐詩</b><input id="en" type="number" placeholder="編號（已存在則修改）" value="${D.poems.length+1}" style="margin:4px 0"><input id="et" placeholder="詩名" style="margin:4px 0"><div class="row"><input id="ed" placeholder="朝代" value="唐"><input id="ea" placeholder="作者"></div>
