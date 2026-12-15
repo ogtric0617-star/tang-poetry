@@ -140,7 +140,7 @@ function mediaMeta(p){try{if('mediaSession'in navigator){navigator.mediaSession.
 let wl=null;async function wake(){try{if(navigator.wakeLock&&!D.set.night)wl=await navigator.wakeLock.request('screen')}catch(e){}}
 const B=new Audio();B.loop=true;let BK='';
 function musicSync(){try{const on=playing&&!paused,bg=on&&D.set.bgm;
- if(bg){const u='audio/'+(D.set.bgv?'bgm_mid.mp3':'bgm_low.mp3');if(BK!==u){B.src=u;BK=u}const p=B.play();if(p&&p.catch)p.catch(()=>{})}else{B.pause()}
+ if(bg){const u='./'+(D.set.bgv?'bgm_mid.mp3':'bgm_low.mp3');if(BK!==u){B.src=u;BK=u}const p=B.play();if(p&&p.catch)p.catch(()=>{})}else{B.pause()}
  if(on&&!bg){K.play().catch(()=>{})}else{K.pause()}
  if('mediaSession'in navigator)navigator.mediaSession.playbackState=on?'playing':'paused'}catch(e){}}
 // ===== 畫面 =====
