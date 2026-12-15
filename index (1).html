@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="zh-TW"><head><meta charset="utf-8">
+<title>唐詩小耳朵</title>
+<meta name="claude:search" content="唐詩小耳朵：給國小孩子聆聽唐詩的手機網頁，像音樂播放器，可指定編號播放、重複朗讀、睡眠定時、加強複習與自訂清單。繁體中文、柔和繪本風格。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#fbf6ea">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="唐詩小耳朵">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#fbf6ea;--card:#fffdf7;--g:#8fa58f;--gd:#5f7a62;--p:#f3d4d4;--m:#d9bfa0;--t:#4a4036;--s:#8a7d6e;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px)}
+:root[data-night="1"]{--bg:#1d1b18;--card:#2a2723;--g:#5f7a62;--gd:#a9c2aa;--p:#4a3a3a;--m:#5a4c3c;--t:#d8cfc2;--s:#9a8f80}
+@media(prefers-color-scheme:dark){:root:not([data-night="0"]):not([data-night="1"]){--bg:#1d1b18;--card:#2a2723;--g:#5f7a62;--gd:#a9c2aa;--p:#4a3a3a;--m:#5a4c3c;--t:#d8cfc2;--s:#9a8f80}}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--t);font-family:"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto}
+h1{font-size:22px;margin:14px 16px 0}.sub{margin:2px 16px 8px;color:var(--s);font-size:14px}
+.card{background:var(--card);border-radius:20px;padding:14px;margin:10px 12px;box-shadow:0 2px 8px rgba(120,100,80,.1)}
+button,select,input,textarea{font:inherit;color:var(--t)}
+button{border:0;border-radius:16px;background:var(--m);padding:10px 14px;font-size:16px;cursor:pointer}
+button.g{background:var(--g);color:#fff}button.p{background:var(--p)}button.big{font-size:20px;padding:14px 0}
+input,select,textarea{background:var(--bg);border:2px solid var(--m);border-radius:14px;padding:10px;width:100%;font-size:17px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.poem{font-size:26px;line-height:1.9;text-align:center;letter-spacing:2px}.poem div{border-radius:12px;transition:background .2s}.poem .on{background:var(--p)}
+.title{text-align:center;font-size:22px;font-weight:700}.meta{text-align:center;color:var(--s)}
+.ctl{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.ctl button{padding:12px 0;font-size:20px}
+.bar{height:8px;background:var(--m);border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g);width:0}
+.item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--m)}.item label{flex:1;font-size:17px}
+.item input[type=checkbox]{width:24px;height:24px}.star{background:none;font-size:24px;padding:4px 8px}
+nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:520px;display:flex;background:var(--card);border-top:1px solid var(--m);padding-bottom:env(safe-area-inset-bottom,0px)}
+nav button{flex:1;background:none;border-radius:0;font-size:12px;padding:10px 0}nav button b{display:block;font-size:20px}nav .a{color:var(--gd);font-weight:700}
+.small{font-size:13px;color:var(--s)}.warn{color:#b0603a;font-size:13px}.hide{display:none}.tag{font-size:12px;background:var(--p);border-radius:8px;padding:1px 6px}
+</style></head><body>
+<h1><img id="logo" alt="" style="height:42px;width:42px;border-radius:50%;vertical-align:middle"> 唐詩小耳朵</h1><div class="sub">每天聽一點，唐詩自然記心間。 ☁️🌙⭐</div>
+<div id="app"></div>
+<nav id="nav"></nav>
+<script>
+document.getElementById('logo').src='icon-192.png';
+// ===== 資料（內容為依一般通行版本整理，尚未對照老師的 Wordwall，請見「待確認」）=====
+const RAW=`1|春曉|唐|孟浩然|春眠不覺曉,處處聞啼鳥,夜來風雨聲,花落知多少
+2|宿建德江|唐|孟浩然|移舟泊煙渚,日暮客愁新,野曠天低樹,江清月近人
+3|新嫁娘|唐|王建|三日入廚下,洗手作羹湯,未諳姑食性,先遣小姑嘗
+4|小松|唐|王建|小松初數尺,未有直生枝,閒即旁邊立,看多長卻遲
+5|八陣圖|唐|杜甫|功蓋三分國,名成八陣圖,江流石不轉,遺恨失吞吳
+6|送別|唐|王維|山中相送罷,日暮掩柴扉,春草明年綠,王孫歸不歸
+7|雜詩|唐|王維|君自故鄉來,應知故鄉事,來日綺窗前,寒梅著花未
+8|鳥鳴澗|唐|王維|人閒桂花落,夜靜春山空,月出驚山鳥,時鳴春澗中
+9|竹里館|唐|王維|獨坐幽篁裡,彈琴復長嘯,深林人不知,明月來相照
+10|相思|唐|王維|紅豆生南國,春來發幾枝,願君多採擷,此物最相思
+11|秋夜寄邱員外|唐|韋應物|懷君屬秋夜,散步詠涼天,山空松子落,幽人應未眠
+12|逢雪宿芙蓉山主人|唐|劉長卿|日暮蒼山遠,天寒白屋貧,柴門聞犬吠,風雪夜歸人
+13|彈琴|唐|劉長卿|泠泠七弦上,靜聽松風寒,古調雖自愛,今人多不彈
+14|尋隱者不遇|唐|賈島|松下問童子,言師採藥去,只在此山中,雲深不知處
+15|登樂遊原|唐|李商隱|向晚意不適,驅車登古原,夕陽無限好,只是近黃昏
+16|夜思|唐|李白|床前明月光,疑是地上霜,舉頭望明月,低頭思故鄉
+17|秋浦歌|唐|李白|白髮三千丈,緣愁似個長,不知明鏡裡,何處得秋霜
+18|夜宿山寺|唐|李白|危樓高百尺,手可摘星辰,不敢高聲語,恐驚天上人
+19|獨坐敬亭山|唐|李白|眾鳥高飛盡,孤雲獨去閒,相看兩不厭,只有敬亭山
+20|白鷺鷥|唐|李白|白鷺下秋水,孤飛如墜霜,心閒且未去,獨立沙洲旁
+21|問劉十九|唐|白居易|綠螘新醅酒,紅泥小火爐,晚來天欲雪,能飲一杯無
+22|憫農詩|唐|李紳|鋤禾日當午,汗滴禾下土,誰知盤中飧,粒粒皆辛苦
+23|詠鵝|唐|駱賓王|鵝鵝鵝,曲項向天歌,白毛浮綠水,紅掌撥清波
+24|答人|唐|太上隱者|偶來松樹下,高枕石頭眠,山中無曆日,寒盡不知年
+25|江雪|唐|柳宗元|千山鳥飛絕,萬徑人蹤滅,孤舟蓑笠翁,獨釣寒江雪
+26|渡漢江|唐|李頻|嶺外音書斷,經冬復歷春,近鄉情更怯,不敢問來人
+27|梅花|宋|王安石|牆角數枝梅,凌寒獨自開,遙知不是雪,為有暗香來
+28|山中|宋|王安石|隨月出山去,尋雲相伴歸,春晨花上露,芳氣著人衣
+29|春日偶成|宋|程顥|雲淡風輕近午天,傍花隨柳過前川,時人不識余心樂,將謂偷閒學少年
+30|春日|宋|朱熹|勝日尋芳泗水濱,無邊光景一時新,等閒識得東風面,萬紫千紅總是春
+31|觀書有感二首（其一）|宋|朱熹|半畝方塘一鑑開,天光雲影共徘徊,問渠那得清如許,為有源頭活水來
+32|偶成|宋|朱熹|少年易老學難成,一寸光陰不可輕,未覺池塘春草夢,階前梧葉已秋聲
+33|贈劉景文|宋|蘇軾|荷盡已無擎雨蓋,菊殘猶有傲霜枝,一年好景君須記,最是橙黃橘綠時
+34|飲湖上，初晴後雨二首（其二）|宋|蘇軾|水光瀲灩晴方好,山色空濛雨亦奇,欲把西湖比西子,淡妝濃抹總相宜
+35|題西林壁|宋|蘇軾|橫看成嶺側成峰,遠近高低各不同,不識廬山真面目,只緣身在此山中
+36|元日|宋|王安石|爆竹聲中一歲除,春風送暖入屠蘇,千門萬戶曈曈日,總把新桃換舊符
+37|早春呈水部張十八員外二首（其一）|唐|韓愈|天街小雨潤如酥,草色遙看近卻無,最是一年春好處,絕勝煙柳滿皇都
+38|晚春|唐|韓愈|草樹知春不久歸,百般紅紫鬥芳菲,楊花榆莢無才思,惟解漫天作雪飛
+39|絕句，四首之三|唐|杜甫|兩個黃鸝鳴翠柳,一行白鷺上青天,窗含西嶺千秋雪,門泊東吳萬里船
+40|江畔獨步尋花七首（其二）|唐|杜甫|稠花亂蕊畏江濱,行步欹危實怕春,詩酒尚堪驅使在,未須料理白頭人
+41|贈花卿|唐|杜甫|錦城絲管日紛紛,半入江風半入雲,此曲只應天上有,人間能得幾回聞
+42|寒食|唐|韓翃|春城無處不飛花,寒食東風御柳斜,日暮漢宮傳蠟燭,輕煙散入五侯家
+43|秋夕|唐|杜牧|銀燭秋光冷畫屏,輕羅小扇撲流螢,天階夜色涼如水,臥看牽牛織女星
+44|山行|唐|杜牧|遠上寒山石徑斜,白雲生處有人家,停車坐愛楓林晚,霜葉紅於二月花
+45|江南春|唐|杜牧|千里鶯啼綠映紅,水村山郭酒旗風,南朝四百八十寺,多少樓臺煙雨中
+46|清明|唐|杜牧|清明時節雨紛紛,路上行人欲斷魂,借問酒家何處有,牧童遙指杏花村
+47|贈別|唐|杜牧|娉娉嫋嫋十三餘,豆蔻梢頭二月初,春風十里揚州路,捲上珠簾總不如
+48|渭城曲|唐|王維|渭城朝雨浥輕塵,客舍青青柳色新,勸君更盡一杯酒,西出陽關無故人`;
+const CHECK={};
+const ST=['尚未學習','練習中','已熟悉'];
+let D=load();
+function defs(){const poems=RAW.split('\n').map(l=>{const[n,t,d,a,x]=l.split('|');return{n:+n,t,d,a,x:x.split(','),fix:''}});
+ const status={};poems.forEach(p=>status[p.n]=p.n<=28?1:0);
+ return{poems,status,star:{},lists:{},set:{mode:0,rep:1,rate:.8,gap:3,follow:0,fsec:4,num:1,au:1,voice:'',sleep:0,night:0,newN:5,music:1,mvol:.2},last:'1',tab:0,sel:[]}}
+function load(){try{const s=localStorage.getItem('tsx');if(s){const o=JSON.parse(s);return Object.assign(defs(),o,{set:Object.assign(defs().set,o.set)})}}catch(e){}return defs()}
+function save(){try{localStorage.setItem('tsx',JSON.stringify(D))}catch(e){}}
+const $=s=>document.querySelector(s),P=n=>D.poems.find(p=>p.n==n),NUMS=['零','一','二','三','四','五','六','七','八','九'];
+function cn(n){if(n<10)return NUMS[n];if(n<20)return'十'+(n%10?NUMS[n%10]:'');const t=Math.floor(n/10),o=n%10;return NUMS[t]+'十'+(o?NUMS[o]:'')}
+// ===== 解析輸入 =====
+function parse(s){const out=[],bad=[];s=s.replace(/[\uff10-\uff19]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[\u2010-\u2015\u2212\uff0d\ufe63~\uff5e\u301c\u5230\u81f3]/g,'-');
+ s.split(/[\s,\uff0c\u3001\u3002.\uff0e;\uff1b]+/).filter(Boolean).forEach(tok=>{
+ const m=tok.match(/^(\d+)-(\d+)$/);if(m){let a=+m[1],b=+m[2];const st=a<=b?1:-1;let c=0;for(let i=a;i!=b+st&&c<500;i+=st,c++)(P(i)?out:bad).push(i)}
+ else if(/^\d+$/.test(tok)){(P(+tok)?out:bad).push(+tok)}else bad.push(tok)});return{out,bad}}
+// ===== 播放器 =====
+const synth=window.speechSynthesis;let Q=[],qi=0,rep=1,G=0,playing=false,paused=false,curLine=-1,sleepEnd=0,sleepT=null,voices=[];
+function loadVoices(){voices=synth?synth.getVoices():[];}if(synth){loadVoices();synth.onvoiceschanged=()=>{loadVoices();if(D.tab==4)render()}}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function say(txt,gen){return new Promise(res=>{if(!synth||!txt)return res();const u=new SpeechSynthesisUtterance(txt);const v=voices.find(v=>v.voiceURI==D.set.voice)||voices.find(v=>/zh[-_]TW/i.test(v.lang))||voices.find(v=>/^zh/i.test(v.lang));if(v)u.voice=v;u.lang=(v&&v.lang)||'zh-TW';u.rate=D.set.rate;u.onend=u.onerror=()=>res();synth.speak(u)})}
+function errLoop(e){try{toast('播放發生錯誤：'+(e&&e.message?e.message:e))}catch(x){}try{stop()}catch(x){}}
+function silentURL(){const n=8000,b=new Uint8Array(44+n),v=new DataView(b.buffer),w=(o,t)=>[...t].forEach((c,i)=>b[o+i]=c.charCodeAt(0));w(0,'RIFF');v.setUint32(4,36+n,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);w(36,'data');v.setUint32(40,n,true);b.fill(128,44);return URL.createObjectURL(new Blob([b],{type:'audio/wav'}))}
+let HAS=null;try{fetch('audio/001_t.mp3',{method:'HEAD'}).then(r=>{HAS=r.ok}).catch(()=>{HAS=false})}catch(e){HAS=false}
+const A=new Audio(),K=new Audio();let curRes=null;try{K.src=silentURL();K.loop=true}catch(e){}
+function cancelAll(){try{A.pause()}catch(e){}const r=curRes;curRes=null;r&&r();if(synth)synth.cancel()}
+function seg(url,text,gen){return new Promise(res=>{if(gen!=G)return res();let done=false,fbd=false;const fin=()=>{if(done)return;done=true;curRes=null;A.onended=A.onerror=null;res()};curRes=fin;A.onended=fin;
+ const fb=()=>{if(done||fbd)return;fbd=true;A.onended=A.onerror=null;say(text,gen).then(fin)};
+ if(HAS===false)return fb();
+ A.onerror=fb;A.defaultPlaybackRate=A.playbackRate=D.set.rate/0.8;A.src=url;const pr=A.play();if(pr&&pr.catch)pr.catch(fb)})}
+async function readPoem(p,gen){const S=D.set,id=String(p.n).padStart(3,'0'),f=k=>'audio/'+id+'_'+k+'.mp3';curLine=-1;draw();
+ if(S.num){await seg(f('n'),p.n+'，',gen);if(gen!=G)return;await sleep(300)}
+ await seg(f('t'),p.t+'。',gen);if(gen!=G)return;
+ if(S.au){await sleep(250);await seg(f('w'),(p.d=='唐'?'唐朝':'宋朝')+'，'+p.a+'。',gen);if(gen!=G)return}
+ await sleep(700);
+ const fix=p.fix?p.fix.split(','):[];
+ for(let i=0;i<p.x.length;i++){if(gen!=G)return;curLine=i;hl();await seg(f(i+1),fix[i]||p.x[i],gen);if(gen!=G)return;await sleep(S.follow?S.fsec*1000:500)}
+ curLine=-1;hl()}
+async function loop(gen){while(gen==G&&playing){const p=P(Q[qi]);if(!p)break;D.last=D.lastInput||D.last;save();draw();mediaMeta(p);await readPoem(p,gen);if(gen!=G)return;await sleep(D.set.gap*1000);if(gen!=G)return;
+ if(rep<D.set.rep){rep++;continue}rep=1;const m=D.set.mode;
+ if(m==1){continue}else if(m==3&&Q.length>1){let n;do{n=Math.floor(Math.random()*Q.length)}while(n==qi);qi=n}
+ else if(qi<Q.length-1)qi++;else if(m==2||(m==3)){qi=0}else{stop();return}}}
+function start(list,label){if(!list.length)return toast('沒有可以播放的唐詩');cancelAll();try{if(synth){const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}}catch(e){}G++;Q=list.slice();qi=0;rep=1;playing=true;paused=false;D.lastInput=label||list.join('.');save();loop(G).catch(errLoop);D.tab=0;render();wake()}
+function stop(){G++;playing=false;paused=false;curLine=-1;cancelAll();clearSleep(true);draw()}
+function pause(){if(!playing)return;if(!paused){G++;paused=true;cancelAll()}else{paused=false;G++;loop(G).catch(errLoop)}draw()}
+function jump(d){if(!Q.length)return;G++;cancelAll();rep=1;qi=(qi+d+Q.length)%Q.length;playing=true;paused=false;loop(G).catch(errLoop)}
+function restart(){if(!Q.length)return;G++;cancelAll();rep=1;playing=true;paused=false;loop(G).catch(errLoop)}
+function setSleep(m){clearSleep();D.set.sleep=m;save();if(m>0&&playing){sleepEnd=Date.now()+m*60000;sleepT=setTimeout(()=>{stop();toast('睡眠定時已到，晚安 🌙')},m*60000)}if(D.tab==0)render()}
+function clearSleep(keep){clearTimeout(sleepT);sleepT=null;sleepEnd=0}
+function mediaMeta(p){try{if('mediaSession'in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:p.t,artist:p.d+' '+p.a,album:'唐詩小耳朵',artwork:[{src:'icon-512.png',sizes:'512x512',type:'image/png'}]});const h=(a,f)=>{try{navigator.mediaSession.setActionHandler(a,f)}catch(e){}};h('play',pause);h('pause',pause);h('nexttrack',()=>jump(1));h('previoustrack',()=>jump(-1));h('stop',stop)}}catch(e){}}
+let wl=null;async function wake(){try{if(navigator.wakeLock&&!D.set.night)wl=await navigator.wakeLock.request('screen')}catch(e){}}
+function musicSync(){try{if(playing&&!paused){K.play().catch(()=>{})}else{K.pause()}if('mediaSession'in navigator)navigator.mediaSession.playbackState=(playing&&!paused)?'playing':'paused'}catch(e){}}
+// ===== 畫面 =====
+function toast(m){const t=document.createElement('div');t.textContent=m;t.style.cssText='position:fixed;top:20px;left:50%;transform:translateX(-50%);background:#5f7a62;color:#fff;padding:10px 16px;border-radius:14px;z-index:9;max-width:90%;text-align:center';document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+const TABS=[['🏠','首頁播放'],['📖','唐詩目錄'],['⭐','加強複習'],['🎵','我的清單'],['⚙️','設定管理']];
+function render(){document.documentElement.dataset.night=D.set.night?1:0;$('#nav').innerHTML=TABS.map((t,i)=>`<button class="${i==D.tab?'a':''}" onclick="D.tab=${i};render()"><b>${t[0]}</b>${t[1]}</button>`).join('');
+ $('#app').innerHTML=[home,catalog,review,lists,manage][D.tab]();if(D.tab==0)draw();window.scrollTo(0,0)}
+function player(){const p=P(Q[qi]);const nx=playing&&Q.length?P(Q[Q.length>1?(qi+1)%Q.length:qi]):null;
+ return `<div class="card"><div id="pl">${p?`<div class="title">第${p.n}首　${p.t}</div><div class="meta">${p.d}・${p.a}</div><div class="poem" id="pt">${p.x.map((l,i)=>`<div id="l${i}">${l}${i%2?'。':'，'}</div>`).join('')}</div>
+ <div class="small" style="text-align:center">第 ${qi+1}／${Q.length} 首　重複 ${rep}／${D.set.rep} 次${nx?'<br>下一首：'+nx.n+' '+nx.t:''}</div>`:`<div class="meta" style="padding:30px 0">輸入編號或點下面的快捷按鈕開始聆聽 📚</div>`}</div>
+ <div class="bar" style="margin:10px 0"><i id="pb" style="width:${Q.length?((qi+(Math.min(rep,D.set.rep)-1)/D.set.rep)/Q.length*100):0}%"></i></div>
+ <div class="ctl"><button onclick="jump(-1)">⏮</button><button onclick="restart()">🔁</button><button class="g" onclick="pauseBtn()" id="pp">${playing&&!paused?'⏸':'▶️'}</button><button onclick="stop()">⏹</button><button onclick="jump(1)">⏭</button></div>
+ <div class="small" id="sl" style="text-align:center;margin-top:6px"></div></div>`}
+function pauseBtn(){if(!Q.length){const r=parse(D.last||'1');return start(r.out,D.last)}if(!playing){return restart()}pause()}
+function draw(){musicSync();if(D.tab!=0||!$('#pl'))return;const keep=$('#in')?$('#in').value:null;const c=$('#pl').closest('.card');const n=document.createElement('div');n.innerHTML=player();c.replaceWith(n.firstChild);hl();const sl=$('#sl');if(sl)sl.textContent=sleepEnd?'😴 剩餘 '+Math.max(0,Math.ceil((sleepEnd-Date.now())/60000))+' 分鐘':'';}
+function hl(){document.querySelectorAll('.poem .on').forEach(e=>e.classList.remove('on'));const e=$('#l'+curLine);if(e)e.classList.add('on')}
+setInterval(()=>{if(sleepEnd&&D.tab==0){const sl=$('#sl');if(sl){const s=Math.max(0,Math.round((sleepEnd-Date.now())/1000));sl.textContent='😴 剩餘 '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}}},1000);
+function home(){const learned=D.poems.filter(p=>D.status[p.n]>0).map(p=>p.n);
+ return player()+`<div class="card"><b>指定播放</b><input id="in" inputmode="text" placeholder="例：15.28.30　或　1-5,15,28" value="${D.last||''}" oninput="prev()"><div id="pv" class="small" style="margin:6px 0"></div><button class="g big" style="width:100%" onclick="goIn()">▶ 播放指定唐詩</button></div>
+ <div class="card"><div class="grid"><button class="g" onclick="quick('learned')">已學唐詩</button><button class="g" onclick="quick('all')">全部唐詩</button><button class="g" onclick="quick('new')">最新學習（${D.set.newN}首）</button><button class="g" onclick="quick('star')">加強複習</button></div>
+ <button class="p big" style="width:100%;margin-top:8px" onclick="quick('bed')">🌙 睡前聆聽（循環＋定時）</button></div>
+ <div class="card"><div class="row"><div><div class="small">播放模式</div><select onchange="D.set.mode=+this.value;save()">${['依序一次','單首循環','清單循環','隨機播放'].map((m,i)=>`<option value="${i}" ${D.set.mode==i?'selected':''}>${m}</option>`)}</select></div>
+ <div><div class="small">每首重複</div><select onchange="D.set.rep=+this.value;save();draw()">${[1,2,3,5,10].map(r=>`<option ${D.set.rep==r?'selected':''}>${r}</option>`)}</select></div></div>
+ <div class="small" style="margin-top:8px">睡眠定時</div><div class="row" style="flex-wrap:wrap">${[5,10,15,20,30,60,0].map(m=>`<button class="${D.set.sleep==m?'g':''}" style="flex:0 0 22%;padding:8px 0" onclick="setSleep(${m})">${m||'不限'}</button>`).join('')}</div>
+ <div class="small" style="margin-top:8px">已學習 ${learned.length}／${D.poems.length} 首　尚未學習 ${D.poems.length-learned.length} 首　加強複習 ${Object.keys(D.star).filter(k=>D.star[k]).length} 首</div></div>`}
+function prev(){const r=parse($('#in').value);$('#pv').innerHTML=r.out.length?`將播放 ${r.out.length} 首：`+r.out.slice(0,12).map(n=>n+' '+P(n).t).join('、')+(r.out.length>12?'…':'')+(r.bad.length?`<br><span class="warn">找不到：${r.bad.join('、')}</span>`:''):(r.bad.length?`<span class="warn">找不到編號：${r.bad.join('、')}</span>`:'')}
+function goIn(){const v=$('#in').value;const r=parse(v);if(r.bad.length)toast('找不到：'+r.bad.join('、')+'（已略過）');D.last=v;start(r.out,v)}
+function quick(k){let l=[];const L=D.poems.filter(p=>D.status[p.n]>0).map(p=>p.n);
+ if(k=='learned')l=L;else if(k=='all')l=D.poems.map(p=>p.n);else if(k=='new')l=L.slice(-D.set.newN);else if(k=='star')l=D.poems.filter(p=>D.star[p.n]).map(p=>p.n);
+ else if(k=='bed'){l=L;D.set.mode=2;D.set.sleep=D.set.sleep||30;D.set.night=1;save();start(l,'睡前');return setSleep(D.set.sleep)}
+ if(!l.length)return toast('這個清單目前是空的');start(l,k)}
+function item(p,extra){return `<div class="item"><input type="checkbox" ${D.sel.includes(p.n)?'checked':''} onchange="tog(${p.n},this.checked)"><label>${p.n}. ${p.t}<div class="small">${p.d}・${p.a} ${CHECK[p.n]?'<span class="tag">待確認</span>':''}</div></label>
+ <select style="width:auto;padding:6px;font-size:14px" onchange="D.status[${p.n}]=+this.value;save()">${ST.map((s,i)=>`<option value="${i}" ${D.status[p.n]==i?'selected':''}>${s}</option>`)}</select>
+ <button class="star" onclick="D.star[${p.n}]=!D.star[${p.n}];save();render()">${D.star[p.n]?'★':'☆'}</button><button class="star" onclick="start([${p.n}])">▶</button></div>`}
+function tog(n,c){D.sel=D.sel.filter(x=>x!=n);if(c)D.sel.push(n)}
+function catalog(){return `<div class="card"><input placeholder="搜尋編號、詩名或作者" oninput="srch(this.value)"><div class="row" style="margin:8px 0"><button class="g" onclick="start(D.sel.slice())">▶ 播放勾選</button><button onclick="D.sel=[];render()">清除勾選</button></div>
+ <div class="row"><select id="tl">${Object.keys(D.lists).map(k=>`<option>${k}</option>`)}</select><button onclick="addTo()">加入清單</button></div></div><div class="card" id="cl">${D.poems.map(p=>item(p)).join('')}</div>`}
+function srch(q){$('#cl').innerHTML=D.poems.filter(p=>!q||(p.n+p.t+p.a).includes(q)).map(p=>item(p)).join('')}
+function addTo(){const k=$('#tl').value;if(!k)return toast('請先到「我的清單」建立清單');D.lists[k]=D.lists[k].concat(D.sel.filter(n=>!D.lists[k].includes(n)));save();toast('已加入「'+k+'」')}
+function review(){const l=D.poems.filter(p=>D.star[p.n]);return `<div class="card"><button class="g big" style="width:100%" onclick="quick('star')">▶ 播放加強複習（${l.length}首）</button></div><div class="card">${l.map(p=>item(p)).join('')||'<div class="meta">在目錄點 ☆ 就會加入這裡</div>'}</div>`}
+function lists(){return `<div class="card"><div class="row"><input id="ln" placeholder="新清單名稱，例：睡前唐詩"><button class="g" style="flex:0 0 70px" onclick="newList()">建立</button></div></div>`+Object.keys(D.lists).map(k=>`<div class="card"><b>${k}</b>（${D.lists[k].length}首）<div class="row" style="margin:6px 0"><button class="g" onclick="start(D.lists['${k}'].slice(),'${k}')">▶ 播放</button><button class="p" id="d_${k}" onclick="delList('${k}')">刪除</button></div>${D.lists[k].map((n,i)=>`<div class="item"><label>${n}. ${P(n)?P(n).t:'（已刪除）'}</label><button class="star" onclick="mv('${k}',${i},-1)">↑</button><button class="star" onclick="mv('${k}',${i},1)">↓</button><button class="star" onclick="D.lists['${k}'].splice(${i},1);save();render()">✕</button></div>`).join('')||'<div class="small">到「唐詩目錄」勾選後加入</div>'}</div>`).join('')}
+function newList(){const v=$('#ln').value.trim();if(!v)return;if(!D.lists[v])D.lists[v]=[];save();render()}
+function mv(k,i,d){const a=D.lists[k],j=i+d;if(j<0||j>=a.length)return;[a[i],a[j]]=[a[j],a[i]];save();render()}
+function delList(k){const b=$('#d_'+k);if(b.dataset.s){delete D.lists[k];save();render()}else{b.dataset.s=1;b.textContent='再按一次確認刪除'}}
+function manage(){const S=D.set;return `<div class="card"><b>朗讀設定</b>
+ <div class="small">語音（${voices.length?'':'此裝置尚未載入語音'}）</div><select onchange="D.set.voice=this.value;save()"><option value="">自動選擇 zh-TW</option>${voices.filter(v=>/zh/i.test(v.lang)).map(v=>`<option value="${v.voiceURI}" ${S.voice==v.voiceURI?'selected':''}>${v.name} (${v.lang})</option>`)}</select>
+ <div class="small">語速 ${S.rate}</div><input type="range" min=".6" max="1.2" step=".05" value="${S.rate}" oninput="D.set.rate=+this.value;this.previousElementSibling.textContent='語速 '+this.value;save()">
+ <div class="small">每首之間停頓</div><select onchange="D.set.gap=+this.value;save()">${[1,3,5,10].map(g=>`<option ${S.gap==g?'selected':''} value="${g}">${g} 秒</option>`)}</select>
+ <label class="item"><input type="checkbox" ${S.num?'checked':''} onchange="D.set.num=+this.checked;save()"><label>朗讀唐詩編號</label></label>
+ <label class="item"><input type="checkbox" ${S.au?'checked':''} onchange="D.set.au=+this.checked;save()"><label>朗讀朝代及作者</label></label>
+ <label class="item"><input type="checkbox" ${S.follow?'checked':''} onchange="D.set.follow=+this.checked;save()"><label>跟讀模式（每句後停頓）</label></label>
+ <div class="small">跟讀停頓秒數</div><select onchange="D.set.fsec=+this.value;save()">${[3,4,5,6,8].map(g=>`<option ${S.fsec==g?'selected':''}>${g}</option>`)}</select>
+ <div class="small">「最新學習」首數</div><select onchange="D.set.newN=+this.value;save()">${[1,3,5,7,10].map(g=>`<option ${S.newN==g?'selected':''}>${g}</option>`)}</select>
+ <label class="item"><input type="checkbox" ${S.night?'checked':''} onchange="D.set.night=+this.checked;save();render()"><label>夜間模式</label></label>
+ <button onclick="start([1],'test');">🔊 試聽第1首</button></div>
+ <div class="card"><b>學習進度</b><div class="small">把「已學到」第幾首設定好：</div><div class="row"><input id="pr" type="number" value="${D.poems.filter(p=>D.status[p.n]>0).length}"><button class="g" onclick="setProg()">套用</button></div></div>
+ <div class="card"><b>新增／修改唐詩</b><input id="en" type="number" placeholder="編號（已存在則修改）" value="${D.poems.length+1}" style="margin:4px 0"><input id="et" placeholder="詩名" style="margin:4px 0"><div class="row"><input id="ed" placeholder="朝代" value="唐"><input id="ea" placeholder="作者"></div>
+ <textarea id="ex" rows="4" placeholder="詩句，每句一行" style="margin:4px 0"></textarea><input id="ef" placeholder="讀音修正（選填，逗號分隔，對應每句）"><div class="row" style="margin-top:6px"><button class="g" onclick="savePoem()">儲存</button><button class="p" id="dp" onclick="delPoem()">刪除此編號</button></div><div class="small">新增後可直接輸入編號播放。畫面顯示的詩句不受讀音修正影響。</div></div>
+ 
+ <div class="card"><b>內容核對</b><div class="small">已依學校版本核對：第3、4、6、7、11、20、24、28首。其餘各首若與老師的版本不同，請在上方「新增／修改唐詩」輸入同一個編號修正。</div></div>`}
+function setProg(){const n=+$('#pr').value;D.poems.forEach(p=>{if(p.n<=n){if(!D.status[p.n])D.status[p.n]=1}else D.status[p.n]=0});save();toast('已更新');render()}
+function savePoem(){const n=+$('#en').value,t=$('#et').value.trim(),x=$('#ex').value.split(/\n/).map(s=>s.replace(/[，。,、]/g,'').trim()).filter(Boolean);if(!n||!t||!x.length)return toast('請填寫編號、詩名與詩句');
+ const o={n,t,d:$('#ed').value||'唐',a:$('#ea').value,x,fix:$('#ef').value};const i=D.poems.findIndex(p=>p.n==n);if(i>=0)D.poems[i]=o;else{D.poems.push(o);D.poems.sort((a,b)=>a.n-b.n);D.status[n]=0}save();toast('已儲存第'+n+'首')}
+function delPoem(){const n=+$('#en').value,b=$('#dp');if(!P(n))return toast('找不到此編號');if(b.dataset.s){D.poems=D.poems.filter(p=>p.n!=n);(D.del=D.del||[]).push(n);save();toast('已刪除');render()}else{b.dataset.s=1;b.textContent='再按一次確認'}}
+fetch('poems.txt').then(r=>r.ok?r.text():'').then(t=>{let add=0;t.split('\n').forEach(l=>{l=l.trim();if(!l||l[0]=='#')return;const q=l.split('|'),n=+q[0];if(!n||!q[4]||P(n)||(D.del||[]).includes(n))return;D.poems.push({n,t:q[1],d:q[2],a:q[3],x:q[4].split(','),fix:''});D.status[n]=0;add++});if(add){D.poems.sort((a,b)=>a.n-b.n);save();if(D.tab==1||D.tab==4)render()}}).catch(()=>{});
+(function(){if((D.ver||0)<3){const p=P(28);if(p&&p.x[0]=='荊溪白石出'){p.x=['隨月出山去','尋雲相伴歸','春晨花上露','芳氣著人衣'];p.fix=',,,芳氣濁人衣'}D.ver=3;save()}})();
+(function(){if((D.ver||0)<2){const p=P(4);if(p&&p.x[0]=='自小刺頭深草裡'){p.x=['小松初數尺','未有直生枝','閒即旁邊立','看多長卻遲'];p.fix=',,,看多漲卻遲'}D.ver=2;save()}})();
+render();
+</script></body></html>
