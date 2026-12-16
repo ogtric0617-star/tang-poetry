@@ -43,7 +43,7 @@ document.getElementById('logo').src='icon-192.png';
 const RAW=`1|春曉|唐|孟浩然|春眠不覺曉,處處聞啼鳥,夜來風雨聲,花落知多少
 2|宿建德江|唐|孟浩然|移舟泊煙渚,日暮客愁新,野曠天低樹,江清月近人
 3|新嫁娘|唐|王建|三日入廚下,洗手作羹湯,未諳姑食性,先遣小姑嘗
-4|小松|唐|王建|小松初數尺,未有直生枝,閒即旁邊立,看多長卻遲|,,,看多漲卻遲
+4|小松|唐|王建|小松初數尺,未有直生枝,閒即旁邊立,看多長卻遲|,,,看多常卻遲
 5|八陣圖|唐|杜甫|功蓋三分國,名成八陣圖,江流石不轉,遺恨失吞吳
 6|送別|唐|王維|山中相送罷,日暮掩柴扉,春草明年綠,王孫歸不歸
 7|雜詩|唐|王維|君自故鄉來,應知故鄉事,來日綺窗前,寒梅著花未
@@ -119,7 +119,7 @@ async function readPoem(p,gen){const S=D.set,id=String(p.n).padStart(3,'0'),f=k=
  if(S.au){await sleep(250);await seg(f('w'),(p.d=='唐'?'唐朝':'宋朝')+'，'+p.a+'。',gen);if(gen!=G)return}
  await sleep(700)}
  const fix=p.fix?p.fix.split(','):[];
- for(let i=sl;i<p.x.length;i++){if(gen!=G)return;curLine=i;hl();D.pos={Q:Q.slice(),qi,rep,line:i};save();PG++;await seg(f(i+1),fix[i]||p.x[i],gen);if(gen!=G)return;await sleep(S.follow?S.fsec*1000:500)}
+ for(let i=sl;i<p.x.length;i++){if(gen!=G)return;curLine=i;hl();D.pos={Q:Q.slice(),qi,rep,line:i};save();PG++;await (p.n===4&&i===3?say('看多常卻遲',gen):seg(f(i+1),fix[i]||p.x[i],gen));if(gen!=G)return;await sleep(S.follow?S.fsec*1000:500)}
  curLine=-1;hl()}
 async function loop(gen){while(gen==G&&playing){const p=P(Q[qi]);if(!p)break;D.last=D.lastInput||D.last;save();draw();mediaMeta(p);await readPoem(p,gen);if(gen!=G)return;await sleep(D.set.gap*1000);if(gen!=G)return;
  if(rep<D.set.rep){rep++;continue}rep=1;const m=D.set.mode;
@@ -197,8 +197,8 @@ function manageBody(){const S=D.set;return `<div class="card"><b>朗讀設定</b
 <div class="card"><b>內容核對</b><div class="small">已依學校版本核對：第3、4、6、7、11、20、24、28首。其餘各首若與老師的版本不同，請告訴創作人修正。</div></div>`}
 function setProg(){const n=+$('#pr').value;D.poems.forEach(p=>{if(p.n<=n){if(!D.status[p.n])D.status[p.n]=1}else D.status[p.n]=0});save();toast('已更新');render()}
 fetch('poems.txt',{cache:'no-cache'}).then(r=>r.ok?r.text():'').then(t=>{const np=[];t.split('\n').forEach(l=>{l=l.trim();if(!l||l[0]=='#')return;const q=l.split('|'),n=+q[0];if(!n||!q[4])return;np.push({n,t:q[1],d:q[2],a:q[3],x:q[4].split(','),fix:q[5]||''})});if(!np.length)return;np.sort((a,b)=>a.n-b.n);const old=JSON.stringify(D.poems);D.poems=np;np.forEach(p=>{if(D.status[p.n]==null)D.status[p.n]=0});if(JSON.stringify(np)!==old){save();if(!playing)render()}}).catch(()=>{});
-(function(){if((D.ver||0)<4){const F={4:',,,看多漲卻遲',17:',,,何處德秋霜',28:',,,芳氣濁人衣'};for(const k in F){const p=P(+k);if(p&&!p.fix)p.fix=F[k]}D.ver=4;save()}})();
+(function(){if((D.ver||0)<4){const F={4:',,,看多常卻遲',17:',,,何處德秋霜',28:',,,芳氣濁人衣'};for(const k in F){const p=P(+k);if(p&&!p.fix)p.fix=F[k]}D.ver=4;save()}})();
 (function(){if((D.ver||0)<3){const p=P(28);if(p&&p.x[0]=='荊溪白石出'){p.x=['隨月出山去','尋雲相伴歸','春晨花上露','芳氣著人衣'];p.fix=',,,芳氣濁人衣'}D.ver=3;save()}})();
-(function(){if((D.ver||0)<2){const p=P(4);if(p&&p.x[0]=='自小刺頭深草裡'){p.x=['小松初數尺','未有直生枝','閒即旁邊立','看多長卻遲'];p.fix=',,,看多漲卻遲'}D.ver=2;save()}})();
+(function(){if((D.ver||0)<2){const p=P(4);if(p&&p.x[0]=='自小刺頭深草裡'){p.x=['小松初數尺','未有直生枝','閒即旁邊立','看多長卻遲'];p.fix=',,,看多常卻遲'}D.ver=2;save()}})();
 render();
 </script></body></html>
